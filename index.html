@@ -1,0 +1,626 @@
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPMSQ 短式智能評估問卷</title>
+<style>
+  :root{
+    --orange:#E8552D;
+    --amber:#F4A93C;
+    --teal:#028090;
+    --teal-dark:#01606B;
+    --ink:#12343B;
+    --paper:#FBFAF7;
+    --line:#DFE4E4;
+    --muted:#6B7B7E;
+    --ok:#2E8B57;
+    --shadow:0 1px 2px rgba(18,52,59,.06),0 8px 24px rgba(18,52,59,.06);
+    --font:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);line-height:1.6;-webkit-text-size-adjust:100%}
+  .wrap{max-width:920px;margin:0 auto;padding:0 16px 120px}
+
+  /* Header */
+  header.top{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:30}
+  .top-in{max-width:920px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .mark{width:38px;height:38px;border-radius:10px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;letter-spacing:.5px;font-size:13px;flex:none}
+  .ttl{font-size:17px;font-weight:700;margin:0;letter-spacing:.3px}
+  .sub{font-size:12.5px;color:var(--muted);margin:0}
+  .tabs{margin-left:auto;display:flex;gap:6px;background:#F0F3F3;padding:4px;border-radius:10px}
+  .tab{border:0;background:transparent;font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer}
+  .tab[aria-selected="true"]{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(18,52,59,.12)}
+  .tab:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  /* Cards */
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px;box-shadow:var(--shadow)}
+  .card h2{font-size:15px;margin:0 0 4px;letter-spacing:.4px}
+  .card .hint{font-size:12.5px;color:var(--muted);margin:0 0 16px}
+  .eyebrow{font-size:11px;letter-spacing:2px;color:var(--teal);font-weight:700;text-transform:uppercase;margin:0 0 6px}
+
+  .notice{background:#FFF6E8;border:1px solid #F3DCB0;border-left:4px solid var(--amber);border-radius:10px;padding:12px 14px;font-size:13px;margin-top:16px;color:#6a4c14}
+  .notice b{color:#5a3f0d}
+
+  /* Form grid */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  label{font-size:13px;font-weight:600}
+  label .req{color:var(--orange)}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    font-family:var(--font);font-size:14.5px;color:var(--ink);background:#fff;
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+  textarea{resize:vertical;min-height:64px}
+
+  /* Questions */
+  ol.qs{list-style:none;counter-reset:q;margin:0;padding:0}
+  ol.qs li{counter-increment:q;border-top:1px solid var(--line);padding:14px 0}
+  ol.qs li:first-child{border-top:0;padding-top:2px}
+  .qhead{display:flex;gap:12px;align-items:flex-start}
+  .qnum{flex:none;width:26px;height:26px;border-radius:50%;background:#EAF2F3;color:var(--teal-dark);font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:2px}
+  .qnum::before{content:counter(q)}
+  .qtext{font-size:15px;font-weight:600;margin:0}
+  .qrule{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+  .qbody{margin:10px 0 0 38px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .qbody input[type=text]{flex:1 1 220px;min-width:0}
+
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
+  .seg label{position:relative;margin:0}
+  .seg input{position:absolute;opacity:0;width:0;height:0}
+  .seg span{display:block;padding:8px 16px;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;background:#fff;border-left:1px solid var(--line)}
+  .seg label:first-child span{border-left:0}
+  .seg input:checked + span.yes{background:var(--ok);color:#fff}
+  .seg input:checked + span.no{background:var(--orange);color:#fff}
+  .seg input:focus-visible + span{outline:2px solid var(--teal);outline-offset:-2px}
+
+  /* Score bar (signature) */
+  .scorebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(18,52,59,.08);z-index:25}
+  .scorebar-in{max-width:920px;margin:0 auto;padding:12px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .ticks{display:flex;gap:3px;flex:none}
+  .tick{width:20px;height:26px;border-radius:3px;background:#EDF1F1;transition:background .18s ease}
+  .tick.on{background:var(--t)}
+  .scoretxt{font-size:13px;line-height:1.35}
+  .scoretxt b{font-size:16px}
+  .lvl{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;color:#fff}
+  .sb-actions{margin-left:auto;display:flex;gap:8px}
+
+  button.btn{font-family:var(--font);font-size:14px;font-weight:700;border-radius:9px;padding:10px 18px;cursor:pointer;border:1px solid transparent}
+  .btn-primary{background:var(--teal);color:#fff}
+  .btn-primary:hover{background:var(--teal-dark)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+  .btn-danger{background:#fff;border-color:#E9B7A8;color:var(--orange)}
+  .btn-danger:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+  .btn-sm{font-size:12.5px;padding:6px 12px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  /* Result */
+  .result{text-align:center;padding:26px 20px}
+  .result .big{font-size:44px;font-weight:800;line-height:1.1;margin:8px 0 2px}
+  .result .lvlbox{display:inline-block;padding:8px 22px;border-radius:99px;color:#fff;font-weight:700;font-size:16px;margin:8px 0}
+  .result p{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+
+  /* Admin */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat .n{font-size:24px;font-weight:800;line-height:1.15}
+  .stat .l{font-size:11.5px;color:var(--muted);letter-spacing:.5px}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .toolbar input[type=text]{max-width:220px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}
+  th{text-align:left;font-size:11.5px;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 8px;white-space:nowrap}
+  td{border-bottom:1px solid #EFF2F2;padding:9px 8px;vertical-align:middle}
+  tbody tr:hover{background:#FAFCFC}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px}
+  .lock{max-width:360px;margin:60px auto;text-align:center}
+  .lock .card{padding:28px 24px}
+
+  dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(18,52,59,.25)}
+  dialog::backdrop{background:rgba(18,52,59,.4)}
+  .dlg-in{padding:22px}
+  .dlg-in h3{margin:0 0 2px;font-size:17px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;margin:14px 0}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0}
+  .ansrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid #EFF2F2;font-size:13.5px}
+  .ansrow .i{width:22px;color:var(--muted);flex:none}
+  .ansrow .m{margin-left:auto;font-weight:700;flex:none}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:#fff;padding:11px 20px;border-radius:99px;font-size:13.5px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s,bottom .2s}
+  .toast.show{opacity:1;bottom:110px}
+
+  .err{color:var(--orange);font-size:12.5px;font-weight:600;margin-top:8px}
+  .loading{color:var(--muted);font-size:13px;padding:14px 0}
+
+  @media (max-width:640px){
+    .grid{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .tabs{margin-left:0;width:100%}
+    .tab{flex:1}
+    .tick{width:14px;height:22px}
+    .sb-actions{width:100%;margin-left:0}
+    .sb-actions .btn{flex:1}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="mark">SPM</div>
+    <div>
+      <p class="ttl">SPMSQ 短式智能評估問卷</p>
+      <p class="sub">Short Portable Mental Status Questionnaire</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-form" role="tab" aria-selected="true" onclick="showView('form')">填寫問卷</button>
+      <button class="tab" id="tab-admin" role="tab" aria-selected="false" onclick="showView('admin')">管理後台</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ 填寫 ============ -->
+  <section id="view-form">
+    <div class="card">
+      <p class="eyebrow">受測者資料</p>
+      <h2>先填基本資料，再開始施測</h2>
+      <p class="hint">教育程度會影響判讀標準，請務必勾選。</p>
+      <div class="grid">
+        <div class="field"><label for="f-name">姓名或代號 <span class="req">*</span></label><input type="text" id="f-name" placeholder="例如：王大明 或 A001"></div>
+        <div class="field"><label for="f-tester">施測者</label><input type="text" id="f-tester" placeholder="填寫施測人員姓名"></div>
+        <div class="field"><label for="f-age">年齡</label><input type="number" id="f-age" min="0" max="130" placeholder="歲"></div>
+        <div class="field"><label for="f-gender">性別</label>
+          <select id="f-gender"><option value="">未填</option><option>女</option><option>男</option><option>其他</option></select>
+        </div>
+        <div class="field"><label for="f-edu">教育程度 <span class="req">*</span></label>
+          <select id="f-edu">
+            <option value="">請選擇</option>
+            <option value="low">不識字／國小以下（容許多錯 1 題）</option>
+            <option value="mid">國中、高中職（標準判讀）</option>
+            <option value="high">大專以上（需少錯 1 題）</option>
+          </select>
+        </div>
+        <div class="field"><label for="f-date">施測日期</label><input type="date" id="f-date"></div>
+        <div class="field full"><label for="f-unit">單位／場域</label><input type="text" id="f-unit" placeholder="例如：居家、日照中心、社區據點"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">十題施測</p>
+      <h2>逐題詢問，答錯或答不出來即記為「錯誤」</h2>
+      <p class="hint">右側可記錄個案的實際回答，方便日後回溯。</p>
+      <ol class="qs" id="qlist"></ol>
+      <div class="field full" style="margin-top:16px">
+        <label for="f-note">觀察紀錄</label>
+        <textarea id="f-note" placeholder="例如：情緒、配合度、聽力狀況、是否有家屬提示等"></textarea>
+      </div>
+      <p class="err" id="form-err" hidden></p>
+    </div>
+
+    <div class="notice">
+      <b>關於資料儲存：</b>填寫結果會存在這個工具的共用儲存空間，凡持有管理密碼者皆可查看與匯出。請勿填寫完整身分證字號、病歷號等高敏感個資，建議以代號取代姓名。
+    </div>
+  </section>
+
+  <!-- ============ 完成 ============ -->
+  <section id="view-done" hidden>
+    <div class="card result">
+      <p class="eyebrow">已送出</p>
+      <div class="big" id="done-err">—</div>
+      <div style="font-size:13px;color:var(--muted)">題錯誤（校正後）</div>
+      <div class="lvlbox" id="done-lvl">—</div>
+      <p id="done-raw"></p>
+      <p id="done-name"></p>
+      <div style="margin-top:22px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="newForm()">再填一份</button>
+        <button class="btn btn-ghost" onclick="window.print()">列印這一份</button>
+      </div>
+    </div>
+    <div class="notice">SPMSQ 為篩檢工具，不能單獨作為失智症診斷依據。結果異常時，請轉介醫師進一步評估。</div>
+  </section>
+
+  <!-- ============ 後台 ============ -->
+  <section id="view-admin" hidden>
+    <div id="lock" class="lock">
+      <div class="card">
+        <p class="eyebrow">管理後台</p>
+        <h2 style="margin-bottom:14px">輸入管理密碼</h2>
+        <input type="password" id="pw" style="font-family:var(--font);font-size:15px;border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;text-align:center" placeholder="密碼" onkeydown="if(event.key==='Enter')unlock()">
+        <p class="err" id="pw-err" hidden>密碼不正確，請再試一次。</p>
+        <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="unlock()">進入後台</button>
+        <p class="hint" style="margin-top:14px">預設密碼 <b>adl2025</b>，可在原始碼第一行 ADMIN_PASSCODE 修改。</p>
+      </div>
+    </div>
+
+    <div id="panel" hidden>
+      <div class="stats" style="margin-top:16px">
+        <div class="stat"><div class="n" id="s-total">0</div><div class="l">總填答份數</div></div>
+        <div class="stat"><div class="n" id="s-l0" style="color:var(--ok)">0</div><div class="l">心智功能完整</div></div>
+        <div class="stat"><div class="n" id="s-l1" style="color:var(--amber)">0</div><div class="l">輕度障礙</div></div>
+        <div class="stat"><div class="n" id="s-l2" style="color:var(--orange)">0</div><div class="l">中度障礙</div></div>
+        <div class="stat"><div class="n" id="s-l3" style="color:#A32B12">0</div><div class="l">重度障礙</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <p class="eyebrow">填答紀錄</p>
+            <h2 style="margin-bottom:0">所有已送出的問卷</h2>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="loadRecords()">重新整理</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportCSV()">匯出 CSV</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input type="text" id="q-search" placeholder="搜尋姓名／代號／施測者" oninput="renderTable()">
+          <select id="q-level" onchange="renderTable()" style="width:auto">
+            <option value="">全部程度</option>
+            <option value="0">心智功能完整</option>
+            <option value="1">輕度障礙</option>
+            <option value="2">中度障礙</option>
+            <option value="3">重度障礙</option>
+          </select>
+          <select id="q-sort" onchange="renderTable()" style="width:auto">
+            <option value="new">最新在前</option>
+            <option value="old">最舊在前</option>
+            <option value="err">錯誤題數多在前</option>
+            <option value="name">依姓名排序</option>
+          </select>
+        </div>
+        <div id="tbl-area"><p class="loading">載入中…</p></div>
+      </div>
+
+      <div style="text-align:right;margin-top:12px">
+        <button class="btn btn-danger btn-sm" onclick="clearAll()">清空全部紀錄</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 底部即時計分列 -->
+<div class="scorebar" id="scorebar">
+  <div class="scorebar-in">
+    <div class="ticks" id="ticks"></div>
+    <div class="scoretxt">
+      <div>錯誤 <b id="sb-err">0</b> 題　<span class="lvl" id="sb-lvl" style="background:var(--ok)">尚未作答</span></div>
+      <div style="color:var(--muted);font-size:12px" id="sb-adj">請先選擇教育程度</div>
+    </div>
+    <div class="sb-actions">
+      <button class="btn btn-ghost" onclick="resetForm()">清除重填</button>
+      <button class="btn btn-primary" id="btn-submit" onclick="submitForm()">送出問卷</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg"><div class="dlg-in" id="dlg-in"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== 管理密碼：改這一行就好 ====== */
+const ADMIN_PASSCODE = "adl2025";
+/* ================================== */
+
+const QUESTIONS = [
+  { t:"今天是幾年幾月幾日？",        r:"年、月、日三者全對才算正確" },
+  { t:"今天是星期幾？",              r:"說對星期幾即正確" },
+  { t:"這裡是什麼地方？",            r:"能說出地點名稱、類型或地址皆可" },
+  { t:"您的電話號碼幾號？",          r:"家中無電話者，改問住址；能覆誦兩次相同即正確" },
+  { t:"您今年幾歲？",                r:"與出生年月日推算相符即正確" },
+  { t:"您的出生年月日？",            r:"年、月、日三者全對才算正確" },
+  { t:"現任總統是誰？",              r:"說出姓氏或全名皆可" },
+  { t:"前任總統是誰？",              r:"說出姓氏或全名皆可" },
+  { t:"您媽媽叫什麼名字？",          r:"不須查證，能明確回答即正確" },
+  { t:"從 20 開始減 3，一直減下去。", r:"20-17-14-11-8-5-2 全對才算正確，中途錯一次即記錯誤" }
+];
+
+const LEVELS = [
+  { name:"心智功能完整",  color:"#2E8B57" },
+  { name:"輕度心智功能障礙", color:"#F4A93C" },
+  { name:"中度心智功能障礙", color:"#E8552D" },
+  { name:"重度心智功能障礙", color:"#A32B12" }
+];
+
+let records = [];
+let unlocked = false;
+
+/* ---------- 初始化 ---------- */
+function initQuestions(){
+  const ol = document.getElementById('qlist');
+  ol.innerHTML = QUESTIONS.map((q,i)=>`
+    <li>
+      <div class="qhead">
+        <div class="qnum"></div>
+        <div>
+          <p class="qtext">${q.t}</p>
+          <p class="qrule">${q.r}</p>
+        </div>
+      </div>
+      <div class="qbody">
+        <div class="seg">
+          <label><input type="radio" name="q${i}" value="1" onchange="updateScore()"><span class="yes">答對</span></label>
+          <label><input type="radio" name="q${i}" value="0" onchange="updateScore()"><span class="no">答錯</span></label>
+        </div>
+        <input type="text" id="a${i}" placeholder="個案回答內容（可留空）">
+      </div>
+    </li>`).join('');
+  const ticks = document.getElementById('ticks');
+  ticks.innerHTML = Array.from({length:10},()=>'<div class="tick"></div>').join('');
+  document.getElementById('f-date').valueAsDate = new Date();
+  document.getElementById('f-edu').addEventListener('change', updateScore);
+  updateScore();
+}
+
+/* ---------- 計分 ---------- */
+function eduAdjust(edu){ return edu==='low' ? -1 : edu==='high' ? 1 : 0; }
+
+function grade(errors, edu){
+  const adj = Math.min(10, Math.max(0, errors + eduAdjust(edu)));
+  let lvl = 0;
+  if(adj>=8) lvl=3; else if(adj>=5) lvl=2; else if(adj>=3) lvl=1;
+  return { adj, lvl };
+}
+
+function readAnswers(){
+  return QUESTIONS.map((_,i)=>{
+    const el = document.querySelector(`input[name="q${i}"]:checked`);
+    return { ok: el ? el.value==='1' : null, note: document.getElementById('a'+i).value.trim() };
+  });
+}
+
+function updateScore(){
+  const ans = readAnswers();
+  const answered = ans.filter(a=>a.ok!==null).length;
+  const errors = ans.filter(a=>a.ok===false).length;
+  const edu = document.getElementById('f-edu').value;
+  const { adj, lvl } = grade(errors, edu);
+
+  document.querySelectorAll('#ticks .tick').forEach((t,i)=>{
+    if(i < errors){ t.classList.add('on'); t.style.setProperty('--t', LEVELS[Math.min(3, i>=7?3:i>=4?2:i>=2?1:0)].color); }
+    else t.classList.remove('on');
+  });
+
+  document.getElementById('sb-err').textContent = errors;
+  const badge = document.getElementById('sb-lvl');
+  if(answered===0){ badge.textContent='尚未作答'; badge.style.background='#9AA9AC'; }
+  else { badge.textContent = LEVELS[lvl].name; badge.style.background = LEVELS[lvl].color; }
+
+  const a = eduAdjust(edu);
+  document.getElementById('sb-adj').textContent =
+    !edu ? '請先選擇教育程度' :
+    `已完成 ${answered}/10 題　校正後 ${adj} 題錯誤` + (a===-1?'（國小以下，容許多錯 1 題）':a===1?'（大專以上，需少錯 1 題）':'');
+}
+
+/* ---------- 送出 ---------- */
+async function submitForm(){
+  const err = document.getElementById('form-err');
+  const name = document.getElementById('f-name').value.trim();
+  const edu = document.getElementById('f-edu').value;
+  const ans = readAnswers();
+  const unanswered = ans.map((a,i)=>a.ok===null?i+1:null).filter(Boolean);
+
+  let msg = '';
+  if(!name) msg = '請填寫姓名或代號。';
+  else if(!edu) msg = '請選擇教育程度，判讀標準會依此調整。';
+  else if(unanswered.length) msg = `第 ${unanswered.join('、')} 題尚未作答。`;
+
+  if(msg){ err.textContent = msg; err.hidden = false; err.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  err.hidden = true;
+
+  const errors = ans.filter(a=>a.ok===false).length;
+  const { adj, lvl } = grade(errors, edu);
+  const rec = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    ts: new Date().toISOString(),
+    name, edu,
+    tester: document.getElementById('f-tester').value.trim(),
+    age: document.getElementById('f-age').value,
+    gender: document.getElementById('f-gender').value,
+    unit: document.getElementById('f-unit').value.trim(),
+    testDate: document.getElementById('f-date').value,
+    note: document.getElementById('f-note').value.trim(),
+    answers: ans, errors, adj, lvl
+  };
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true; btn.textContent = '送出中…';
+  try{
+    await window.storage.set('spmsq:rec:' + rec.id, JSON.stringify(rec), true);
+  }catch(e){
+    btn.disabled = false; btn.textContent = '送出問卷';
+    err.textContent = '儲存失敗，請檢查網路後再送出一次。'; err.hidden = false;
+    return;
+  }
+  btn.disabled = false; btn.textContent = '送出問卷';
+
+  document.getElementById('done-err').textContent = adj;
+  const lb = document.getElementById('done-lvl');
+  lb.textContent = LEVELS[lvl].name; lb.style.background = LEVELS[lvl].color;
+  document.getElementById('done-raw').textContent = `實際答錯 ${errors} 題，依教育程度校正後為 ${adj} 題。`;
+  document.getElementById('done-name').textContent = `${name}　${rec.testDate || ''}`;
+  showView('done');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetForm(){
+  if(!confirm('清除目前填寫的內容？')) return;
+  QUESTIONS.forEach((_,i)=>{
+    document.querySelectorAll(`input[name="q${i}"]`).forEach(r=>r.checked=false);
+    document.getElementById('a'+i).value='';
+  });
+  ['f-name','f-tester','f-age','f-unit','f-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-gender').value=''; document.getElementById('f-edu').value='';
+  document.getElementById('form-err').hidden = true;
+  updateScore();
+}
+
+function newForm(){
+  QUESTIONS.forEach((_,i)=>{
+    document.querySelectorAll(`input[name="q${i}"]`).forEach(r=>r.checked=false);
+    document.getElementById('a'+i).value='';
+  });
+  ['f-name','f-age','f-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-gender').value=''; document.getElementById('f-edu').value='';
+  updateScore(); showView('form'); window.scrollTo({top:0});
+}
+
+/* ---------- 檢視切換 ---------- */
+function showView(v){
+  document.getElementById('view-form').hidden = v!=='form';
+  document.getElementById('view-done').hidden = v!=='done';
+  document.getElementById('view-admin').hidden = v!=='admin';
+  document.getElementById('scorebar').hidden = v!=='form';
+  document.getElementById('tab-form').setAttribute('aria-selected', v!=='admin');
+  document.getElementById('tab-admin').setAttribute('aria-selected', v==='admin');
+  if(v==='admin' && unlocked) loadRecords();
+}
+
+function unlock(){
+  const ok = document.getElementById('pw').value === ADMIN_PASSCODE;
+  document.getElementById('pw-err').hidden = ok;
+  if(!ok) return;
+  unlocked = true;
+  document.getElementById('lock').hidden = true;
+  document.getElementById('panel').hidden = false;
+  loadRecords();
+}
+
+/* ---------- 後台資料 ---------- */
+async function loadRecords(){
+  const area = document.getElementById('tbl-area');
+  area.innerHTML = '<p class="loading">讀取紀錄中…</p>';
+  let keys = [];
+  try{
+    const res = await window.storage.list('spmsq:rec:', true);
+    keys = (res && res.keys) || [];
+  }catch(e){
+    area.innerHTML = '<p class="empty">讀取失敗，請按「重新整理」再試一次。</p>'; return;
+  }
+  records = [];
+  for(const k of keys){
+    try{ const r = await window.storage.get(k, true); if(r && r.value) records.push(JSON.parse(r.value)); }
+    catch(e){}
+  }
+  renderStats(); renderTable();
+}
+
+function renderStats(){
+  document.getElementById('s-total').textContent = records.length;
+  [0,1,2,3].forEach(l=>{
+    document.getElementById('s-l'+l).textContent = records.filter(r=>r.lvl===l).length;
+  });
+}
+
+function filtered(){
+  const q = document.getElementById('q-search').value.trim().toLowerCase();
+  const lv = document.getElementById('q-level').value;
+  const sort = document.getElementById('q-sort').value;
+  let out = records.filter(r=>{
+    const hit = !q || (r.name+' '+(r.tester||'')+' '+(r.unit||'')).toLowerCase().includes(q);
+    return hit && (lv==='' || String(r.lvl)===lv);
+  });
+  out.sort((a,b)=>
+    sort==='old' ? a.ts.localeCompare(b.ts) :
+    sort==='err' ? b.adj-a.adj :
+    sort==='name'? a.name.localeCompare(b.name,'zh-Hant') :
+    b.ts.localeCompare(a.ts));
+  return out;
+}
+
+const EDU_LABEL = { low:'國小以下', mid:'國中／高中職', high:'大專以上', '':'未填' };
+
+function renderTable(){
+  const rows = filtered();
+  const area = document.getElementById('tbl-area');
+  if(!records.length){ area.innerHTML = '<p class="empty">還沒有任何填答紀錄。把這個工具的連結給施測人員，送出的問卷就會出現在這裡。</p>'; return; }
+  if(!rows.length){ area.innerHTML = '<p class="empty">沒有符合條件的紀錄，換個關鍵字或程度試試。</p>'; return; }
+  area.innerHTML = `<div class="tblwrap"><table>
+    <thead><tr><th>施測日期</th><th>姓名／代號</th><th>年齡</th><th>教育程度</th><th>答錯</th><th>校正後</th><th>判讀</th><th>施測者</th><th></th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td>${r.testDate||r.ts.slice(0,10)}</td>
+      <td><b>${esc(r.name)}</b></td>
+      <td>${r.age||'—'}</td>
+      <td>${EDU_LABEL[r.edu||'']}</td>
+      <td>${r.errors}</td>
+      <td><b>${r.adj}</b></td>
+      <td><span class="pill" style="background:${LEVELS[r.lvl].color}">${LEVELS[r.lvl].name}</span></td>
+      <td>${esc(r.tester||'—')}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn btn-ghost btn-sm" onclick="openDetail('${r.id}')">明細</button>
+        <button class="btn btn-danger btn-sm" onclick="delRecord('${r.id}')">刪除</button>
+      </td></tr>`).join('')}</tbody></table></div>
+    <p class="hint" style="margin-top:10px">目前顯示 ${rows.length} 筆，共 ${records.length} 筆。</p>`;
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function openDetail(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  document.getElementById('dlg-in').innerHTML = `
+    <p class="eyebrow">填答明細</p>
+    <h3>${esc(r.name)}　<span class="pill" style="background:${LEVELS[r.lvl].color}">${LEVELS[r.lvl].name}</span></h3>
+    <dl class="kv">
+      <dt>施測日期</dt><dd>${r.testDate||'—'}</dd>
+      <dt>送出時間</dt><dd>${new Date(r.ts).toLocaleString('zh-TW')}</dd>
+      <dt>年齡／性別</dt><dd>${r.age||'—'}　${r.gender||'—'}</dd>
+      <dt>教育程度</dt><dd>${EDU_LABEL[r.edu||'']}</dd>
+      <dt>單位場域</dt><dd>${esc(r.unit||'—')}</dd>
+      <dt>施測者</dt><dd>${esc(r.tester||'—')}</dd>
+      <dt>錯誤題數</dt><dd>實際 ${r.errors} 題　校正後 <b>${r.adj}</b> 題</dd>
+    </dl>
+    ${r.answers.map((a,i)=>`<div class="ansrow"><div class="i">${i+1}</div>
+      <div>${QUESTIONS[i].t}${a.note?`<div style="color:var(--muted);font-size:12.5px">回答：${esc(a.note)}</div>`:''}</div>
+      <div class="m" style="color:${a.ok?'var(--ok)':'var(--orange)'}">${a.ok?'答對':'答錯'}</div></div>`).join('')}
+    ${r.note?`<div class="notice" style="margin-top:14px"><b>觀察紀錄：</b>${esc(r.note)}</div>`:''}
+    <div style="text-align:right;margin-top:18px"><button class="btn btn-primary" onclick="document.getElementById('dlg').close()">關閉</button></div>`;
+  document.getElementById('dlg').showModal();
+}
+
+async function delRecord(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  if(!confirm(`刪除「${r.name}」這筆紀錄？刪除後無法復原。`)) return;
+  try{ await window.storage.delete('spmsq:rec:'+id, true); }
+  catch(e){ toast('刪除失敗，請再試一次'); return; }
+  records = records.filter(x=>x.id!==id);
+  renderStats(); renderTable(); toast('已刪除 1 筆紀錄');
+}
+
+async function clearAll(){
+  if(!records.length){ toast('目前沒有紀錄'); return; }
+  if(!confirm(`即將刪除全部 ${records.length} 筆紀錄，且無法復原。確定嗎？`)) return;
+  if(!confirm('再確認一次：真的要清空全部填答紀錄？')) return;
+  for(const r of records){ try{ await window.storage.delete('spmsq:rec:'+r.id, true); }catch(e){} }
+  records = []; renderStats(); renderTable(); toast('已清空全部紀錄');
+}
+
+function exportCSV(){
+  if(!records.length){ toast('目前沒有可匯出的紀錄'); return; }
+  const head = ['送出時間','施測日期','姓名代號','年齡','性別','教育程度','單位場域','施測者','答錯題數','校正後題數','判讀結果',
+    ...QUESTIONS.map((q,i)=>`Q${i+1}`), ...QUESTIONS.map((q,i)=>`Q${i+1}回答`), '觀察紀錄'];
+  const body = filtered().map(r=>[
+    new Date(r.ts).toLocaleString('zh-TW'), r.testDate||'', r.name, r.age||'', r.gender||'',
+    EDU_LABEL[r.edu||''], r.unit||'', r.tester||'', r.errors, r.adj, LEVELS[r.lvl].name,
+    ...r.answers.map(a=>a.ok?'答對':'答錯'), ...r.answers.map(a=>a.note||''), r.note||''
+  ]);
+  const csv = [head,...body].map(row=>row.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `SPMSQ紀錄_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast(`已匯出 ${body.length} 筆紀錄`);
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+initQuestions();
+</script>
